@@ -2,13 +2,11 @@
 
 Catch regressions in the first memory retrieved by an AI agent. Compare fresh predictions with a reviewed baseline on each pull request. A single critical miss fails the check even if overall accuracy improved.
 
-[Install guide](https://memora.services/github) · [Guía en español](https://memora.services/es/github) · [Export a project](https://memora.services/projects)
+[Memora Checks quickstart](https://github.com/danielfullsite/memora-checks) · Open an issue in this repository for feedback.
 
-## Install from the ZIP
+## Local action source (release candidate)
 
-[Reproduce a regression](https://memora.services/start) · [Join the free support-agent pilot](https://memora.services/pilot?lang=en)
-
-Download the standalone action and extract it into `.github/actions/memora/` in your repository. The file `.github/actions/memora/action.yml` must exist. Check the SHA-256 digest before committing it. This example uses a local action and does not depend on a Marketplace listing.
+This independent Apache-2.0 GitHub Action repository includes the standalone action source. Review and pin a specific revision before copying it into `.github/actions/memora/`; preserve its relative file layout. This example uses a local action and does not depend on a Marketplace listing. Official Marketplace publication is not verified. The [Checks quickstart](https://github.com/danielfullsite/memora-checks) runs a synthetic example without a hosted backend.
 
 ## Quickstart
 
@@ -43,7 +41,7 @@ jobs:
           candidate: .memora/candidate.json
 ```
 
-For automatic collection with an adapter and double checks against the target branch's rules, use the [full workflow](https://memora.services/memora-release.zip). This standalone action compares the two files it receives. It cannot determine their freshness or origin. The action reads both files locally on the runner. Its summary includes counts and a link to the public documentation without project data. GitHub hosts the runner and job log. Your own generator may contact external providers.
+Generate fresh predictions with your own reviewed adapter. This standalone action compares the two files it receives. It cannot determine their freshness or origin. The action reads both files locally on the runner. Its summary includes counts and a link to the public documentation without project data. GitHub hosts the runner and job log. Your own generator may contact external providers.
 
 ## Inputs
 
@@ -67,4 +65,4 @@ Invalid data omits all counts. A failed rule or invalid run fails the step. Make
 
 ## License
 
-This standalone distribution is licensed under Apache-2.0; see LICENSE and NOTICE. Hosted Memora services and proprietary modules are not included. Version 0.1.3 is a local release candidate, not yet published to an official registry. The existing public 0.1.2 download instructions above refer to the previous distribution.
+This standalone distribution is licensed under Apache-2.0; see LICENSE and NOTICE. Hosted Memora services and proprietary modules are not included. Version 0.1.3 is a local release candidate, not yet published to an official registry. No official Marketplace listing is verified.
