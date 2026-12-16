@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Memora release gate
+description: Compare a candidate retrieval run to a reviewed Memora project with Node.js 22 or later.
+branding:
+  icon: check-circle
+  color: purple
+inputs:
+  project:
+    description: Repository-relative path to one exported Memora project.
+    default: .memora/project.json
+  candidate:
+    description: Repository-relative path to the ordered candidate predictions in JSON or CSV.
+    default: .memora/candidate.json
+outputs:
+  status:
+    description: PASS, FAIL or INVALID.
+    value: ${{ steps.compare.outputs.status }}
+  passed:
+    description: True only for PASS.
+    value: ${{ steps.compare.outputs.passed }}
+  total:
+    description: Number of paired cases.
+    value: ${{ steps.compare.outputs.total }}
+  baselineCorrect:
+    description: Correct answers and abstentions in the selected baseline.
+    value: ${{ steps.compare.outputs.baselineCorrect }}
+  correct:
+    description: Correct answers and abstentions in the candidate.
+    value: ${{ steps.compare.outputs.correct }}
+  regressions:
+    description: Formerly correct cases lost by the candidate.
+    value: ${{ steps.compare.outputs.regressions }}
+  fixes:
+    description: Formerly incorrect cases fixed by the candidate.
+    value: ${{ steps.compare.outputs.fixes }}
+  criticalFailures:
+    description: All critical cases missed by the candidate.
+    value: ${{ steps.compare.outputs.criticalFailures }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        MEMORA_PROJECT: ${{ inputs.project }}
+        MEMORA_CANDIDATE: ${{ inputs.candidate }}
+      run: node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"

@@ -1,0 +1,5 @@
+Memora Checks and Memora release gate
+Copyright 2026 Memora contributors.
+
+The standalone SDK, CLI and GitHub Action distributions include the local
+evaluation and project parsing routines required to run them.
