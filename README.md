@@ -4,9 +4,9 @@ Catch regressions in the first memory retrieved by an AI agent. Compare fresh pr
 
 [Memora Checks quickstart](https://github.com/danielfullsite/memora-checks) · Open an issue in this repository for feedback.
 
-## Local action source (release candidate)
+## Published Action (v0.1.3 pre-release)
 
-This independent Apache-2.0 GitHub Action repository includes the standalone action source. Review and pin a specific revision before copying it into `.github/actions/memora/`; preserve its relative file layout. This example uses a local action and does not depend on a Marketplace listing. Official Marketplace publication is not verified. The [Checks quickstart](https://github.com/danielfullsite/memora-checks) runs a synthetic example without a hosted backend.
+The standalone Apache-2.0 Action is listed in [GitHub Marketplace](https://github.com/marketplace/actions/memora-release-gate) as a pre-release. Pin the tested commit below. The [public runner smoke test](https://github.com/danielfullsite/memora-checks/actions/runs/49881533073) passed the expected FAIL, PASS and INVALID assertions on synthetic data. This is a Memora test, not GitHub certification. The [Checks quickstart](https://github.com/danielfullsite/memora-checks) requires no hosted backend.
 
 ## Quickstart
 
@@ -34,7 +34,7 @@ jobs:
           package-manager-cache: false
       # Replace with the command that writes .memora/candidate.json.
       - run: node scripts/generate-predictions.mjs
-      - uses: ./.github/actions/memora
+      - uses: danielfullsite/memora-action@3fc08850af38469e04a157c7c26a029cb66b4d5f
         id: memora
         with:
           project: .memora/project.json
@@ -65,4 +65,4 @@ Invalid data omits all counts. A failed rule or invalid run fails the step. Make
 
 ## License
 
-This standalone distribution is licensed under Apache-2.0; see LICENSE and NOTICE. Hosted Memora services and proprietary modules are not included. Version 0.1.3 is a local release candidate, not yet published to an official registry. No official Marketplace listing is verified.
+This standalone distribution is licensed under Apache-2.0; see LICENSE and NOTICE. Hosted Memora services and proprietary modules are not included. Version 0.1.3 is a published pre-release. Do not interpret listing or synthetic tests as certification of your AI application.
