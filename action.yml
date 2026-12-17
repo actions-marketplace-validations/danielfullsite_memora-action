@@ -1,17 +1,32 @@
 # SPDX-License-Identifier: Apache-2.0
 name: Memora release gate
-description: Compare a candidate retrieval run to a reviewed Memora project with Node.js 22 or later.
+description: Detect RAG retrieval regressions in ranked JSON or compare a reviewed Memora project. Requires Node.js 22+.
 branding:
   icon: check-circle
   color: purple
 inputs:
+  baseline:
+    description: Ranked JSON or JSONL baseline. Selects RAG Checker mode instead of project mode.
+    default: ""
+  k:
+    description: Ranked cutoff from 1 to 100. Defaults to k in the first baseline row.
+    default: ""
   project:
     description: Repository-relative path to one exported Memora project.
     default: .memora/project.json
   candidate:
-    description: Repository-relative path to the ordered candidate predictions in JSON or CSV.
+    description: Repository-relative path to the ordered candidate predictions in JSON, ranked JSONL or project CSV.
     default: .memora/candidate.json
 outputs:
+  recallBefore:
+    description: Mean baseline recall in ranked mode.
+    value: ${{ steps.compare.outputs.recallBefore }}
+  recallAfter:
+    description: Mean candidate recall in ranked mode.
+    value: ${{ steps.compare.outputs.recallAfter }}
+  rankDrops:
+    description: Queries with a later or missing first hit in ranked mode.
+    value: ${{ steps.compare.outputs.rankDrops }}
   status:
     description: PASS, FAIL or INVALID.
     value: ${{ steps.compare.outputs.status }}
@@ -28,7 +43,7 @@ outputs:
     description: Correct answers and abstentions in the candidate.
     value: ${{ steps.compare.outputs.correct }}
   regressions:
-    description: Formerly correct cases lost by the candidate.
+    description: Cases with lost evidence or worse first hit in ranked mode, otherwise formerly correct cases lost.
     value: ${{ steps.compare.outputs.regressions }}
   fixes:
     description: Formerly incorrect cases fixed by the candidate.
@@ -42,6 +57,16 @@ runs:
     - id: compare
       shell: bash
       env:
+        MEMORA_BASELINE: ${{ inputs.baseline }}
+        MEMORA_K: ${{ inputs.k }}
         MEMORA_PROJECT: ${{ inputs.project }}
         MEMORA_CANDIDATE: ${{ inputs.candidate }}
-      run: node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"
+      run: |
+        if [[ -n "$MEMORA_BASELINE" ]]; then
+          args=(--ranked)
+          if [[ -n "$MEMORA_K" ]]; then args+=("--k=$MEMORA_K"); fi
+          node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github "${args[@]}" -- "$MEMORA_BASELINE" "$MEMORA_CANDIDATE"
+        else
+          if [[ -n "$MEMORA_K" ]]; then echo "k requires baseline" >&2; exit 2; fi
+          node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"
+        fi

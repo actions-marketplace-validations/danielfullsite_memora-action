@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { appendFile, lstat, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { ranked } from "./ranked.js";
 import { parseArgs } from "node:util";
 import { parseCases } from "../src/evaluate.js";
 import {
@@ -21,6 +22,7 @@ const examples = new Set([
 const usage = `Memora release gate · Node.js 22+
 node .github/actions/memora/cloud/cli/release.js [PROJECT CANDIDATE] [--json]
 
+--ranked [--k 5] BASELINE CANDIDATE compares ranked retrieval files.
 Defaults to .memora/project.json and .memora/candidate.json.
 Supply both paths to override the defaults. JSON and CSV candidates are supported.
 --github also writes GitHub Actions outputs and a step summary.
@@ -169,6 +171,8 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      ranked: { type: "boolean" },
+      k: { type: "string" },
       github: { type: "boolean" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -183,7 +187,19 @@ async function main() {
   try {
     if (paths.length !== 2)
       throw new Invalid("Provide both project and candidate paths or neither.");
-    result = await compare(paths, values.github, positionals.length === 2);
+    if (values.ranked) {
+      const a = await readInput(paths[0], 2000000, values.github, "baseline");
+      const b = await readInput(paths[1], 2000000, values.github, "candidate");
+      if (identical(a.file, b.file)) throw new Invalid("Use separate retrieval files.");
+      try {
+        result = ranked(a.text, b.text, values.k);
+      } catch {
+        throw new Invalid("Check ranked JSON/JSONL, unique matching IDs, stable labels and a shared k (1–100).");
+      }
+    } else {
+      if (values.k !== undefined) throw new Invalid("--k requires --ranked.");
+      result = await compare(paths, values.github, positionals.length === 2);
+    }
   } catch (error) {
     result = {
       outputs: { status: "INVALID", passed: false },
