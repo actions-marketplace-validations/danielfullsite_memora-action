@@ -4,7 +4,47 @@ Catch regressions in the first memory retrieved by an AI agent. Compare fresh pr
 
 [Memora Checks quickstart](https://github.com/danielfullsite/memora-checks) · Open an issue in this repository for feedback.
 
-## Published Action (v0.1.3 pre-release)
+## RAG Regression Checker · ranked retrieval
+
+Did your RAG get worse after reindexing even though recall stayed flat? If the only supporting passage moves from rank 1 to rank 2, recall@2 stays at 100% but the first hit gets worse. This action blocks that change. It also fails when any previously retrieved relevant ID leaves the top k, even if another ID replaces it.
+
+1. [Save a baseline from one query](https://memora.services/rag-regression-checker#first-run) or write the baseline below. Review and protect the reference separately from candidate code. Use opaque aliases in public repositories.
+2. Replay the same queries against the rebuilt index. Write fresh ranked IDs to candidate.json, keeping duplicates in order. Use stable evidence IDs across chunking changes.
+3. Add this step after retrieval, before deployment, with Bash and Node.js 22+ available. The runner reads local files without a Memora account, token, dependency installation or telemetry.
+
+```yaml
+- name: Check RAG regressions
+  uses: danielfullsite/memora-action@ef93b8cb28e38bd07fa810df0ab670f9913dd9f2
+  with:
+    baseline: baseline.json
+    candidate: candidate.json
+```
+
+**Baseline** (synthetic)
+
+```json
+[{"id":"refund","relevant":["policy-v2"],"retrieved":["policy-v2","policy-v1"],"k":2}]
+```
+
+**Candidate** (expected FAIL)
+
+```json
+[{"id":"refund","retrieved":["policy-v1","policy-v2"]}]
+```
+
+Run from this repo to reproduce the failure. Replace candidate.json with fixed.json for a pass.
+
+```sh
+node cloud/cli/release.js --ranked examples/ranked/baseline.json examples/ranked/candidate.json
+```
+
+Providing baseline selects ranked mode and skips project rules. Use separate steps if both policies matter. JSON objects, arrays and JSONL are accepted (UTF-8, 2 MB per file, 1–5000 unique query IDs). Provide a shared integer k from 1 to 100 on the first baseline row or set the k input. Explicit row cutoffs must agree. Query sets and relevant labels must stay fixed. Use nonempty strings for IDs. The summary contains aggregate results only.
+
+Ranked outputs include status (PASS, FAIL or INVALID), passed, total, regressions, rankDrops, recallBefore and recallAfter (fractions). Invalid inputs fail the step. CLI exit codes are 0, 1 and 2 respectively. A pass can preserve pre-existing misses. Check absolute quality separately. The action cannot establish freshness of candidate files or evaluate generated answers.
+
+[Inspect the two runs in your browser](https://memora.services/rag-regression-checker#ci-check) after a failure. Keep the original reference until you have reviewed the difference.
+
+## Original project mode (v0.1.3 pre-release)
 
 The standalone Apache-2.0 Action is listed in [GitHub Marketplace](https://github.com/marketplace/actions/memora-release-gate) as a pre-release. Pin the tested commit below. The [public runner smoke test](https://github.com/danielfullsite/memora-checks/actions/runs/49881533073) passed the expected FAIL, PASS and INVALID assertions on synthetic data. This is a Memora test, not GitHub certification. The [Checks quickstart](https://github.com/danielfullsite/memora-checks) requires no hosted backend.
 
