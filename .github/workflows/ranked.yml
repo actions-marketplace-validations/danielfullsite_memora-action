@@ -1,0 +1,42 @@
+name: Ranked retrieval smoke test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: node --test test.mjs
+      - uses: ./
+        id: stable
+        with:
+          baseline: examples/ranked/baseline.json
+          candidate: examples/ranked/fixed.json
+      - uses: ./
+        id: worse
+        continue-on-error: true
+        with:
+          baseline: examples/ranked/baseline.json
+          candidate: examples/ranked/candidate.json
+      - uses: ./
+        id: invalid
+        continue-on-error: true
+        with:
+          baseline: examples/ranked/baseline.json
+          candidate: examples/ranked/missing.json
+      - name: Verify results
+        run: |
+          test "${{ steps.stable.outputs.status }}" = PASS
+          test "${{ steps.worse.outcome }}" = failure
+          test "${{ steps.worse.outputs.status }}" = FAIL
+          test "${{ steps.worse.outputs.rankDrops }}" = 1
+          test "${{ steps.invalid.outcome }}" = failure
+          test "${{ steps.invalid.outputs.status }}" = INVALID
