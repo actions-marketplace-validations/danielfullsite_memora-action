@@ -67,6 +67,7 @@ runs:
           if [[ -n "$MEMORA_K" ]]; then args+=("--k=$MEMORA_K"); fi
           node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github "${args[@]}" -- "$MEMORA_BASELINE" "$MEMORA_CANDIDATE"
         else
-          if [[ -n "$MEMORA_K" ]]; then echo "k requires baseline" >&2; exit 2; fi
-          node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"
+          args=()
+          if [[ -n "$MEMORA_K" ]]; then args+=("--k=$MEMORA_K"); fi
+          node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github "${args[@]}" -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"
         fi

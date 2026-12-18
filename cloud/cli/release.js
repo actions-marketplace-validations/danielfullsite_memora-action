@@ -197,7 +197,7 @@ async function main() {
         throw new Invalid("Check ranked JSON/JSONL, unique matching IDs, stable labels and a shared k (1–100).");
       }
     } else {
-      if (values.k !== undefined) throw new Invalid("--k requires --ranked.");
+      if (values.k !== undefined) throw new Invalid("k requires baseline (ranked mode).");
       result = await compare(paths, values.github, positionals.length === 2);
     }
   } catch (error) {
