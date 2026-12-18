@@ -1,0 +1,1 @@
+{"version":1,"k":2,"cases":[{"id":"quote","required":["current"],"forbidden":["retired"],"before":["current","info"],"after":["current","retired"],"anchors_valid":true}]}

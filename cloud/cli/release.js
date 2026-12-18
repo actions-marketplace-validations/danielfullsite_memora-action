@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { appendFile, lstat, readFile, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { integrity } from "../src/integrityV1.js";
 import { ranked } from "./ranked.js";
 import { parseArgs } from "node:util";
 import { parseCases } from "../src/evaluate.js";
@@ -171,6 +172,7 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      integrity: { type: "boolean" },
       ranked: { type: "boolean" },
       k: { type: "string" },
       github: { type: "boolean" },
@@ -185,9 +187,17 @@ async function main() {
   const paths = positionals.length ? positionals : defaults;
   let result;
   try {
-    if (paths.length !== 2)
+    if (values.integrity) {
+      if (paths.length !== 1 || values.ranked || values.k !== undefined)
+        throw new Invalid("Use --integrity file.json alone.");
+      const input = await readInput(paths[0], 2000000, values.github, "integrity");
+      let payload;
+      try { payload = JSON.parse(input.text); } catch {}
+      const d = integrity(payload);
+      result = { outputs: { status:d.decision, passed:d.decision==="PASS", total:d.rows.length, reasons:d.reasons.join(",") }, details:JSON.stringify(d), integrity:d };
+    } else if (paths.length !== 2)
       throw new Invalid("Provide both project and candidate paths or neither.");
-    if (values.ranked) {
+    else if (values.ranked) {
       const a = await readInput(paths[0], 2000000, values.github, "baseline");
       const b = await readInput(paths[1], 2000000, values.github, "candidate");
       if (identical(a.file, b.file)) throw new Invalid("Use separate retrieval files.");
@@ -197,7 +207,7 @@ async function main() {
         throw new Invalid("Check ranked JSON/JSONL, unique matching IDs, stable labels and a shared k (1–100).");
       }
     } else {
-      if (values.k !== undefined) throw new Invalid("--k requires --ranked.");
+      if (values.k !== undefined) throw new Invalid("k requires baseline (ranked mode).");
       result = await compare(paths, values.github, positionals.length === 2);
     }
   } catch (error) {
@@ -210,10 +220,10 @@ async function main() {
   const report = `Memora release gate · ${demo ? "DEMO · " : ""}${outputs.status}\n\n${details}`;
   if (values.github) await publish(paths, report, outputs);
   if (values.json)
-    console.log(JSON.stringify({ ...outputs, ...(demo && { demo: true }) }));
+    console.log(JSON.stringify({ ...outputs, ...(result.integrity && {integrity:result.integrity}), ...(demo && { demo: true }) }));
   else if (outputs.status === "INVALID") console.error(report);
   else console.log(report);
-  return { PASS: 0, FAIL: 1, INVALID: 2 }[outputs.status];
+  return { PASS: 0, BLOCK: 1, HOLD: 2, FAIL: 1, INVALID: 2 }[outputs.status];
 }
 
 try {

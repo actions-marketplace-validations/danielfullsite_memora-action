@@ -32,6 +32,12 @@ jobs:
         with:
           baseline: examples/ranked/baseline.json
           candidate: examples/ranked/missing.json
+      - uses: ./
+        id: invalid_config
+        continue-on-error: true
+        with:
+          k: '2'
+          candidate: examples/ranked/fixed.json
       - name: Verify results
         run: |
           test "${{ steps.stable.outputs.status }}" = PASS
@@ -40,3 +46,5 @@ jobs:
           test "${{ steps.worse.outputs.rankDrops }}" = 1
           test "${{ steps.invalid.outcome }}" = failure
           test "${{ steps.invalid.outputs.status }}" = INVALID
+          test "${{ steps.invalid_config.outcome }}" = failure
+          test "${{ steps.invalid_config.outputs.status }}" = INVALID
