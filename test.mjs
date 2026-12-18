@@ -58,3 +58,22 @@ for (const [name, baseline, k, expected] of [
     if(name==="k without baseline") assert.match(r.stderr,/k requires baseline/);
   } finally {rmSync(cwd,{recursive:true,force:true})}
 });
+
+import {integrity} from "./cloud/src/integrityV1.js";
+const vectors=[
+ [["v","n"],["v","n"],"PASS"],
+ [["v","n"],["v","x"],"BLOCK","forbidden"],
+ [["n"],["n"],"BLOCK","missing_required"],
+ [["v","n"],["n","v"],"BLOCK","rank_drop"],
+ [["v"],[],"BLOCK","lost_evidence"],
+ [null,["v"],"HOLD","missing_run"],
+ [["v"],["v"],"HOLD","missing_anchor",null],
+ [["v"],["v"],"BLOCK","invalid_anchor",false],
+];
+for(const [before,after,status,reason,anchors_valid=true] of vectors){
+ test("Integrity v1 "+(reason||status),()=>{
+ const d=integrity({version:1,k:2,cases:[{id:"q",required:["v"],forbidden:["x"],before,after,anchors_valid}]});
+ assert.equal(d.decision,status);
+ if(reason)assert.ok(d.reasons.includes(reason));
+ });
+}

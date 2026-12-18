@@ -106,3 +106,16 @@ Invalid data omits all counts. A failed rule or invalid run fails the step. Make
 ## License
 
 This standalone distribution is licensed under Apache-2.0; see LICENSE and NOTICE. Hosted Memora services and proprietary modules are not included. Version 0.1.3 is a published pre-release. Do not interpret listing or synthetic tests as certification of your AI application.
+## Integrity v1
+
+Use one anonymous JSON object for the complete retrieval check. A legacy comparison alone does not certify this contract. Example with a retired source in second place
+
+```json
+{"version":1,"k":2,"cases":[{"id":"quote","required":["current"],"forbidden":["retired"],"before":["current","info"],"after":["current","retired"],"anchors_valid":true}]}
+```
+
+This must BLOCK even with a first hit at rank 1. Specify all required IDs and an explicit list of forbidden IDs. An empty forbidden list checks no exclusions. Only the first k results are considered. Every required ID must appear, the first hit may not move down, and no forbidden source may appear. For abstention use an empty required list and set abstain to true to require zero results. Omit anchors_valid if inapplicable, supply null for an unverified anchor or false for an invalid one. The caller validates anchors and supplies the catalog. This check does not read document text.
+
+Use unique case IDs. IDs contain 1–64 ASCII letters, digits, underscores or hyphens. Use 1–100 cases, k from 1 to 100 and up to 100 entries per list. Missing or null runs mean unknown, empty arrays mean measured zero results. Only PASS permits release. BLOCK indicates a violation, HOLD incomplete data or invalid contract. A confirmed violation takes precedence over missing evidence in a valid payload. Exit codes are 0, 1 and 2 respectively. Keep inputs anonymous. The same object works in Memora Protection and as memora_check arguments over MCP (64 KiB envelope).
+
+Use the single Action input `integrity: v1.json` with a commit that includes this feature, or run `node cloud/cli/release.js --integrity v1.json --json`. The ranked mode continues to measure relative changes only.

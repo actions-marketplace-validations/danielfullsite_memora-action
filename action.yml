@@ -5,6 +5,9 @@ branding:
   icon: check-circle
   color: purple
 inputs:
+  integrity:
+    description: Relative path to an Integrity v1 JSON file. Use alone.
+    default: ""
   baseline:
     description: Ranked JSON or JSONL baseline. Selects RAG Checker mode instead of project mode.
     default: ""
@@ -18,6 +21,9 @@ inputs:
     description: Repository-relative path to the ordered candidate predictions in JSON, ranked JSONL or project CSV.
     default: .memora/candidate.json
 outputs:
+  reasons:
+    description: Integrity v1 reason codes.
+    value: ${{ steps.compare.outputs.reasons }}
   recallBefore:
     description: Mean baseline recall in ranked mode.
     value: ${{ steps.compare.outputs.recallBefore }}
@@ -28,7 +34,7 @@ outputs:
     description: Queries with a later or missing first hit in ranked mode.
     value: ${{ steps.compare.outputs.rankDrops }}
   status:
-    description: PASS, FAIL or INVALID.
+    description: PASS, BLOCK or HOLD for Integrity v1. Legacy modes return PASS, FAIL or INVALID.
     value: ${{ steps.compare.outputs.status }}
   passed:
     description: True only for PASS.
@@ -57,12 +63,16 @@ runs:
     - id: compare
       shell: bash
       env:
+        MEMORA_INTEGRITY: ${{ inputs.integrity }}
         MEMORA_BASELINE: ${{ inputs.baseline }}
         MEMORA_K: ${{ inputs.k }}
         MEMORA_PROJECT: ${{ inputs.project }}
         MEMORA_CANDIDATE: ${{ inputs.candidate }}
       run: |
-        if [[ -n "$MEMORA_BASELINE" ]]; then
+        if [[ -n "$MEMORA_INTEGRITY" ]]; then
+          if [[ -n "$MEMORA_BASELINE$MEMORA_K" || "$MEMORA_PROJECT" != .memora/project.json || "$MEMORA_CANDIDATE" != .memora/candidate.json ]]; then exit 2; fi
+          node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github --integrity -- "$MEMORA_INTEGRITY"
+        elif [[ -n "$MEMORA_BASELINE" ]]; then
           args=(--ranked)
           if [[ -n "$MEMORA_K" ]]; then args+=("--k=$MEMORA_K"); fi
           node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github "${args[@]}" -- "$MEMORA_BASELINE" "$MEMORA_CANDIDATE"
