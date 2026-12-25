@@ -20,6 +20,12 @@ inputs:
   candidate:
     description: Repository-relative path to the ordered candidate predictions in JSON, ranked JSONL or project CSV.
     default: .memora/candidate.json
+  badge-file:
+    description: Optional path. Writes a shields.io endpoint JSON with the regression count there, for a badge with the number (publish it from your default branch or a gist).
+    default: ""
+  badge-label:
+    description: Label shown on the badge.
+    default: retrieval regressions
 outputs:
   reasons:
     description: Integrity v1 reason codes.
@@ -57,6 +63,9 @@ outputs:
   criticalFailures:
     description: All critical cases missed by the candidate.
     value: ${{ steps.compare.outputs.criticalFailures }}
+  badge:
+    description: Markdown for a status badge of this workflow, labelled with badge-label. Paste it in your README.
+    value: ${{ steps.badge.outputs.markdown }}
 runs:
   using: composite
   steps:
@@ -80,4 +89,41 @@ runs:
           args=()
           if [[ -n "$MEMORA_K" ]]; then args+=("--k=$MEMORA_K"); fi
           node "$GITHUB_ACTION_PATH/cloud/cli/release.js" --github "${args[@]}" -- "$MEMORA_PROJECT" "$MEMORA_CANDIDATE"
+        fi
+    - id: badge
+      if: always()
+      shell: bash
+      env:
+        BADGE_FILE: ${{ inputs.badge-file }}
+        BADGE_LABEL: ${{ inputs.badge-label }}
+        STATUS: ${{ steps.compare.outputs.status }}
+        REGRESSIONS: ${{ steps.compare.outputs.regressions }}
+      run: |
+        # Workflow file name from GITHUB_WORKFLOW_REF (owner/repo/.github/workflows/<file>@ref).
+        file="${GITHUB_WORKFLOW_REF#*/.github/workflows/}"; file="${file%@*}"
+        label="$(printf '%s' "$BADGE_LABEL" | sed 's/-/--/g; s/_/__/g; s/ /%20/g')"
+        url="https://img.shields.io/github/actions/workflow/status/${GITHUB_REPOSITORY}/${file}?label=${label}"
+        link="https://github.com/${GITHUB_REPOSITORY}/actions/workflows/${file}"
+        markdown="[![${BADGE_LABEL}](${url})](${link})"
+        echo "markdown=${markdown}" >> "$GITHUB_OUTPUT"
+        {
+          echo ""
+          echo "### Badge"
+          echo ""
+          echo "Paste this in your README; it turns red when this workflow fails:"
+          echo ""
+          echo '```markdown'
+          echo "${markdown}"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        if [[ -n "$BADGE_FILE" ]]; then
+          case "$STATUS" in
+            PASS) color=brightgreen; message="${REGRESSIONS:-0}" ;;
+            FAIL|BLOCK) color=red; message="${REGRESSIONS:-?}" ;;
+            HOLD) color=yellow; message="${REGRESSIONS:-?}" ;;
+            *) color=lightgrey; message="invalid" ;;
+          esac
+          mkdir -p "$(dirname "$BADGE_FILE")"
+          printf '{"schemaVersion":1,"label":"%s","message":"%s","color":"%s"}\n' "$BADGE_LABEL" "$message" "$color" > "$BADGE_FILE"
+          echo "Badge JSON written to ${BADGE_FILE}" >> "$GITHUB_STEP_SUMMARY"
         fi

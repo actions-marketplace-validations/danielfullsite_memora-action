@@ -1,5 +1,7 @@
 # Memora release gate
 
+[![retrieval regressions](https://img.shields.io/github/actions/workflow/status/danielfullsite/memora-action/ranked.yml?label=retrieval%20regressions)](https://github.com/danielfullsite/memora-action/actions/workflows/ranked.yml)
+
 > **Part of [Memora Checks](https://github.com/danielfullsite/memora-checks)**, the canonical repository: README, examples, benchmark replay, issues and discussions live there. This repository holds the GitHub Action that runs the checks on pull requests. Star and file issues on memora-checks so everything stays in one place.
 
 Catch regressions in the first memory retrieved by an AI agent. Compare fresh predictions with a reviewed baseline on each pull request. A single critical miss fails the check even if overall accuracy improved.
@@ -91,6 +93,8 @@ Generate fresh predictions with your own reviewed adapter. This standalone actio
 |---|---|---|
 | `project` | `.memora/project.json` | Single Memora project export with two or more ordered runs |
 | `candidate` | `.memora/candidate.json` | JSON array, object with a `cases` array, or CSV with `question,expected,actual` and optional `category` |
+| `badge-file` | empty | Optional path. When set, the action writes a [shields.io endpoint JSON](https://shields.io/badges/endpoint) there with the regression count (`0` on green, the count on red) |
+| `badge-label` | `retrieval regressions` | Label on both badge variants |
 
 Use repository-relative paths and regular UTF-8 files. Project limits are 2–20 runs of 1–2,000 questions each. The candidate size limit is 2 MiB.
 
@@ -102,8 +106,25 @@ Use repository-relative paths and regular UTF-8 files. Project limits are 2–20
 | `passed` | `true` for `PASS` only |
 | `total`, `baselineCorrect`, `correct` | Paired questions, baseline hits including correct abstentions, and candidate hits including correct abstentions |
 | `regressions`, `fixes`, `criticalFailures` | Previously correct cases lost, prior mistakes fixed and all critical misses |
+| `badge` | Markdown for a status badge of the calling workflow, ready to paste in a README. Also printed in the job summary |
 
 Invalid data omits all counts. A failed rule or invalid run fails the step. Make this job a required status check on your protected branch to block merges. Review changes to the baseline and workflow independently.
+
+## Badge
+
+Every run prints a badge snippet in the job summary. It is the standard workflow-status badge with the label `retrieval regressions`: green while the check passes, red when a question loses its source. No extra service, no token.
+
+```markdown
+[![retrieval regressions](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/retrieval-check.yml?label=retrieval%20regressions)](https://github.com/OWNER/REPO/actions/workflows/retrieval-check.yml)
+```
+
+To show the number instead of passing/failing, set `badge-file: badge/retrieval.json` and publish that file from your default branch (commit it in a follow-up step, or upload it to a gist or GitHub Pages). Then point shields at it:
+
+```markdown
+![retrieval regressions](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/OWNER/REPO/main/badge/retrieval.json)
+```
+
+The badge at the top of this README is the first variant, driven by this repository's own smoke test.
 
 ## License
 
