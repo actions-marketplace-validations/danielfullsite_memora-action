@@ -1,5 +1,7 @@
 # Memora release gate
 
+> **Part of [Memora Checks](https://github.com/danielfullsite/memora-checks)**, the canonical repository: README, examples, benchmark replay, issues and discussions live there. This repository holds the GitHub Action that runs the checks on pull requests. Star and file issues on memora-checks so everything stays in one place.
+
 Catch regressions in the first memory retrieved by an AI agent. Compare fresh predictions with a reviewed baseline on each pull request. A single critical miss fails the check even if overall accuracy improved.
 
 [Memora Checks quickstart](https://github.com/danielfullsite/memora-checks) · Open an issue in this repository for feedback.
