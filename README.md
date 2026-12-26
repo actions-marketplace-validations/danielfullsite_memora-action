@@ -10,6 +10,8 @@ Catch regressions in the first memory retrieved by an AI agent. Compare fresh pr
 
 ## RAG Regression Checker · ranked retrieval
 
+**Already tried [First Check](https://github.com/danielfullsite/memora-checks/raw/refs/heads/main/docs/first-check.html) in Claude or Dify?** [Convert your three anonymous IDs into a ranked test](examples/first-check.ipynb). Start with a known-good first result and replay one change before adding a workflow.
+
 Did your RAG get worse after reindexing even though recall stayed flat? If the only supporting passage moves from rank 1 to rank 2, recall@2 stays at 100% but the first hit gets worse. This action blocks that change. It also fails when any previously retrieved relevant ID leaves the top k, even if another ID replaces it.
 
 1. [Save a baseline from one query](https://memora.services/rag-regression-checker#first-run) or write the baseline below. Review and protect the reference separately from candidate code. Use opaque aliases in public repositories.
