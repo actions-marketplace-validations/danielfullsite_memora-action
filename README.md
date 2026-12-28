@@ -2,6 +2,8 @@
 
 [![retrieval regressions](https://img.shields.io/github/actions/workflow/status/danielfullsite/memora-action/ranked.yml?label=retrieval%20regressions)](https://github.com/danielfullsite/memora-action/actions/workflows/ranked.yml)
 
+> **Looking for a comment on each pull request?** Use the newer Action, [Memora Checks](https://github.com/danielfullsite/memora-checks/blob/main/docs/guides/github-action.md). This one compares two files that you already have. Its versions keep working as they are.
+
 > **Part of [Memora Checks](https://github.com/danielfullsite/memora-checks)**, the canonical repository: README, examples, benchmark replay, issues and discussions live there. This repository holds the GitHub Action that runs the checks on pull requests. Star and file issues on memora-checks so everything stays in one place.
 
 Catch regressions in the first memory retrieved by an AI agent. Compare fresh predictions with a reviewed baseline on each pull request. A single critical miss fails the check even if overall accuracy improved.
